@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TestRangeConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/TestRangeConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+target_center = Vector3(0, 0.42, -1.6)
+target_radius = 0.3
+lateral_range = 0.9
+near_distance = 0.7
+far_distance = 2.6
+nozzle_position = Vector3(0, 0.95, -0.25)
+countdown_sec = 3.0
+first_hit_hold_sec = 0.3

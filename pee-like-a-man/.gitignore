@@ -1,0 +1,14 @@
+# Godot
+.godot/
+*.import
+!icon.svg.import
+/build/
+/android/
+*.translation
+export_credentials.cfg
+# Signing material — never commit
+*.keystore
+*.jks
+*.p12
+# Test logs
+/tests/logs/

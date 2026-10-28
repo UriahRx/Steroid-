@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="InputConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/config/InputConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+smoothing_sec = 0.15
+dead_zone = 0.03
+max_tilt_x_deg = 25.0
+max_tilt_y_deg = 20.0
+yaw_weight = 0.0
+yaw_leak_per_sec = 0.8
+max_yaw_deg = 30.0
+touch_gain = 2.5
+keyboard_speed = 1.5
+sensor_grace_sec = 1.5
+min_gravity_len = 3.0
+calibration_sample_sec = 1.0
+sensitivity_levels = PackedFloat32Array(0.6, 1.0, 1.5)
