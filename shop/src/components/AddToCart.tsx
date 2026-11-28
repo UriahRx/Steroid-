@@ -33,10 +33,10 @@ export default function AddToCart({ id, stock, compact }: { id: number; stock: n
       <div className="flex items-center gap-3">
         <span className="text-sm text-gray-600">數量</span>
         <div className="flex items-center rounded-lg border border-gray-300">
-          <button className="px-3 py-1.5" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
-          <input className="w-12 text-center outline-none" value={qty} inputMode="numeric"
+          <button type="button" aria-label="減少數量" className="px-3 py-1.5" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
+          <input aria-label="數量" className="w-12 text-center outline-none" style={{ fontSize: "max(1rem, 1em)" }} value={qty} inputMode="numeric"
             onChange={(e) => setQty(Math.max(1, Math.min(Number(e.target.value.replace(/\D/g, "")) || 1, Math.max(max, 1))))} />
-          <button className="px-3 py-1.5" onClick={() => setQty((q) => Math.min(q + 1, Math.max(max, 1)))}>+</button>
+          <button type="button" aria-label="增加數量" className="px-3 py-1.5" onClick={() => setQty((q) => Math.min(q + 1, Math.max(max, 1)))}>+</button>
         </div>
         <span className="text-xs text-gray-500">{stock <= 10 ? `僅剩 ${stock} 件` : "現貨供應"}</span>
       </div>

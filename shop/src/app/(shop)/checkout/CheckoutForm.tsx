@@ -92,10 +92,10 @@ export default function CheckoutForm(props: {
                 </a>
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div><label className="label">門市店號 *</label><input name="storeId" required className="input" placeholder="例：123456" value={manual.storeId} onChange={(e) => setManual({ ...manual, storeId: e.target.value })} /></div>
-                <div><label className="label">門市名稱 *</label><input name="storeName" required className="input" placeholder="例：康寧門市" value={manual.storeName} onChange={(e) => setManual({ ...manual, storeName: e.target.value })} /></div>
+                <div><label htmlFor="storeId" className="label">門市店號 *</label><input id="storeId" name="storeId" required autoComplete="off" inputMode="numeric" className="input" placeholder="例：123456" value={manual.storeId} onChange={(e) => setManual({ ...manual, storeId: e.target.value })} /></div>
+                <div><label htmlFor="storeName" className="label">門市名稱 *</label><input id="storeName" name="storeName" required autoComplete="off" className="input" placeholder="例：康寧門市" value={manual.storeName} onChange={(e) => setManual({ ...manual, storeName: e.target.value })} /></div>
               </div>
-              <div><label className="label">門市地址</label><input name="storeAddress" className="input" value={manual.storeAddress} onChange={(e) => setManual({ ...manual, storeAddress: e.target.value })} /></div>
+              <div><label htmlFor="storeAddress" className="label">門市地址</label><input id="storeAddress" name="storeAddress" autoComplete="off" className="input" value={manual.storeAddress} onChange={(e) => setManual({ ...manual, storeAddress: e.target.value })} /></div>
             </>
           )}
         </section>
@@ -104,23 +104,25 @@ export default function CheckoutForm(props: {
           <h2 className="font-bold text-brand-dark">2. 取件人資料</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">取件人姓名 *</label>
-              <input name="name" required className="input" value={info.name} onChange={set("name")} />
-              <p className="mt-1 text-xs text-gray-500">需與證件相符：中文 2–5 字或英文 4–10 字</p>
+              <label htmlFor="name" className="label">取件人姓名 *</label>
+              <p id="name-hint" className="mb-1 text-xs text-gray-500">需與證件相符：中文 2–5 字或英文 4–10 字</p>
+              <input id="name" name="name" required autoComplete="name" aria-describedby="name-hint" pattern="[\u4e00-\u9fff]{2,5}|[A-Za-z ]{4,10}" className="input" value={info.name} onChange={set("name")} />
+              <p className="error-msg">錯誤：請輸入中文 2–5 字或英文 4–10 字的姓名。</p>
             </div>
             <div>
-              <label className="label">手機號碼 *</label>
-              <input name="phone" required inputMode="tel" className="input" placeholder="0912345678" value={info.phone} onChange={set("phone")} />
-              <p className="mt-1 text-xs text-gray-500">到店會以簡訊通知</p>
+              <label htmlFor="phone" className="label">手機號碼 *</label>
+              <p id="phone-hint" className="mb-1 text-xs text-gray-500">09 開頭 10 碼，到店會以簡訊通知</p>
+              <input id="phone" name="phone" type="tel" required autoComplete="tel-national" aria-describedby="phone-hint" pattern="09\d{8}" className="input" placeholder="0912345678" value={info.phone} onChange={set("phone")} />
+              <p className="error-msg">錯誤：請輸入 09 開頭的 10 碼手機號碼。</p>
             </div>
           </div>
           <div>
-            <label className="label">Email（接收訂單通知，建議填寫）</label>
-            <input name="email" type="email" className="input" value={info.email} onChange={set("email")} />
+            <label htmlFor="email" className="label">Email（接收訂單通知，建議填寫）</label>
+            <input id="email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} className="input" value={info.email} onChange={set("email")} />
           </div>
           <div>
-            <label className="label">備註</label>
-            <textarea name="note" rows={2} className="input" value={info.note} onChange={set("note")} />
+            <label htmlFor="note" className="label">備註</label>
+            <textarea id="note" name="note" rows={2} className="input" value={info.note} onChange={set("note")} />
           </div>
         </section>
 
@@ -129,8 +131,8 @@ export default function CheckoutForm(props: {
           <p className="text-gray-600">送出訂單後會顯示 LINE Pay 付款碼，請於 {props.paymentHours} 小時內掃碼付款並回報交易序號，逾時訂單自動取消。</p>
         </section>
 
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="agree" className="mt-1" />
+        <label className="flex items-start gap-2 py-1 text-sm">
+          <input type="checkbox" name="agree" required className="mt-1 h-5 w-5 accent-brand" />
           <span>我已閱讀並同意 <Link href="/info/notice" target="_blank" className="text-brand underline">購物須知</Link>、<Link href="/info/returns" target="_blank" className="text-brand underline">退換貨政策</Link> 與 <Link href="/info/privacy" target="_blank" className="text-brand underline">隱私權政策</Link></span>
         </label>
 

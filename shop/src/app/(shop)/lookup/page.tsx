@@ -21,8 +21,8 @@ export default async function LookupPage({ searchParams }: { searchParams: Promi
       <h1 className="mb-4 text-xl font-bold">訂單查詢</h1>
       <Flash err={sp.err} />
       <form action={lookup} className="card space-y-3">
-        <div><label className="label">訂單編號</label><input name="no" required className="input" placeholder="K2611270xxxx" /></div>
-        <div><label className="label">下單手機</label><input name="phone" required className="input" inputMode="tel" /></div>
+        <div><label htmlFor="no" className="label">訂單編號</label><input id="no" name="no" required autoComplete="off" autoCapitalize="characters" spellCheck={false} className="input" placeholder="K2611270xxxx" /></div>
+        <div><label htmlFor="phone" className="label">下單手機</label><input id="phone" name="phone" type="tel" required autoComplete="tel-national" className="input" /></div>
         <button className="btn-primary w-full">查詢</button>
       </form>
     </div>

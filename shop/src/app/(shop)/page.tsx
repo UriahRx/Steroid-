@@ -23,7 +23,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     <div className="space-y-8">
       {!filtered && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/banner.jpg" alt="康速得藥局" className="w-full rounded-2xl border border-gray-200 bg-white object-cover" />
+        <img src="/banner.jpg" alt="康速得藥局" width={1856} height={445} fetchPriority="high" className="w-full rounded-2xl border border-gray-200 bg-white object-cover" />
       )}
 
       <div className="flex flex-wrap gap-2">

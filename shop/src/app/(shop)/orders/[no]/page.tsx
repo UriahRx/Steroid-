@@ -79,7 +79,7 @@ export default async function OrderPage({ params, searchParams }: {
           <form action={reportPaymentAction} className="flex flex-col gap-2 sm:flex-row">
             <input type="hidden" name="no" value={o.order_no} />
             <input type="hidden" name="t" value={o.access_token} />
-            <input name="ref" required placeholder="LINE Pay 交易序號（完整或末 5 碼）" className="input flex-1" />
+            <input name="ref" required aria-label="LINE Pay 交易序號" placeholder="LINE Pay 交易序號（完整或末 5 碼）" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} pattern="[A-Za-z0-9]{4,30}" className="input flex-1" />
             <button className="btn-accent">我已付款，送出</button>
           </form>
         </section>

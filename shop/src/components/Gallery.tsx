@@ -7,7 +7,7 @@ export default function Gallery({ images, name }: { images: string[]; name: stri
   return (
     <div className="space-y-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={images[i]} alt={name} className="aspect-square w-full rounded-xl border border-gray-200 bg-white object-contain" />
+      <img src={images[i]} alt={name} fetchPriority="high" className="aspect-square w-full rounded-xl border border-gray-200 bg-white object-contain" />
       {images.length > 1 && (
         <div className="flex gap-2 overflow-x-auto">
           {images.map((src, idx) => (

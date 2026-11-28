@@ -26,8 +26,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <form action={doLogin} className="card w-full max-w-sm space-y-4">
         <h1 className="text-center text-xl font-bold text-brand">康速得藥局 管理後台</h1>
         <Flash err={sp.err} />
-        <div><label className="label">帳號</label><input name="username" required className="input" autoComplete="username" /></div>
-        <div><label className="label">密碼</label><input name="password" type="password" required className="input" autoComplete="current-password" /></div>
+        <div><label htmlFor="username" className="label">帳號</label><input id="username" name="username" required className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} /></div>
+        <div><label htmlFor="password" className="label">密碼</label><input id="password" name="password" type="password" required className="input" autoComplete="current-password" /></div>
         <button className="btn-primary w-full">登入</button>
       </form>
     </div>

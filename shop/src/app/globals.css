@@ -16,7 +16,7 @@ body { @apply bg-gray-50 text-gray-800; }
 @utility btn-outline { @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-50; }
 @utility btn-danger { @apply btn border border-red-300 bg-white text-red-600 hover:bg-red-50; }
 @utility btn-sm { @apply px-2.5 py-1 text-xs; }
-@utility input { @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
+@utility input { @apply w-full rounded-lg border border-gray-400 bg-white px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; font: inherit; font-size: max(1rem, 1em); }
 @utility label { @apply mb-1 block text-sm font-medium text-gray-700; }
 @utility card { @apply rounded-xl border border-gray-200 bg-white p-4 shadow-sm; }
 @utility table {
@@ -26,7 +26,22 @@ body { @apply bg-gray-50 text-gray-800; }
 }
 @utility badge { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
 
+/* 只在使用者操作過後才顯示錯誤（:user-invalid），避免一進頁面就滿版紅框 */
+:where(input, select, textarea):user-invalid { border-color: #d93025; background-color: #fce8e6; }
+:where(input, select, textarea):user-invalid + .error-msg { display: block; }
+.error-msg { display: none; margin-top: 0.25rem; font-size: 0.875rem; color: #d93025; }
+
+/* 觸控螢幕：按鈕至少 44px，避免誤觸 */
+@media (pointer: coarse) {
+  :where(button, select, input:not([type="checkbox"], [type="radio"]), .btn-primary, .btn-accent, .btn-outline) { min-block-size: 44px; }
+  :where(button, .btn-primary, .btn-accent, .btn-outline) { min-inline-size: 44px; }
+}
+
 @media print {
   .no-print { display: none !important; }
   body { background: white; }
 }
+
+/* 原生 dialog：避免捲動穿透到背後頁面 */
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }

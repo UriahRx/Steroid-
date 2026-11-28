@@ -15,15 +15,19 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
             <span className="flex h-9 w-9 items-center justify-center rounded-full border-4 border-brand text-accent font-black">✚</span>
             <span className="text-xl font-bold tracking-wide text-brand">{s.shop_name}</span>
           </Link>
-          <form action="/" className="ml-auto hidden flex-1 max-w-md sm:block">
-            <input name="q" placeholder="搜尋商品、成分…" className="input" />
-          </form>
+          <search className="ml-auto hidden flex-1 max-w-md sm:block">
+            <form action="/" method="get">
+              <input type="search" name="q" aria-label="搜尋商品" placeholder="搜尋商品、成分…" className="input" enterKeyHint="search" />
+            </form>
+          </search>
           <Link href="/lookup" className="ml-auto sm:ml-0 rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">訂單查詢</Link>
           <CartBadge />
         </div>
-        <form action="/" className="px-4 pb-3 sm:hidden">
-          <input name="q" placeholder="搜尋商品、成分…" className="input" />
-        </form>
+        <search className="block px-4 pb-3 sm:hidden">
+          <form action="/" method="get">
+            <input type="search" name="q" aria-label="搜尋商品" placeholder="搜尋商品、成分…" className="input" enterKeyHint="search" />
+          </form>
+        </search>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
       <footer className="mt-10 border-t border-gray-200 bg-white">
