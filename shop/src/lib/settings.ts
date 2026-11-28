@@ -24,18 +24,18 @@ export const DEFAULT_SETTINGS = {
 export type SettingKey = keyof typeof DEFAULT_SETTINGS;
 export type Settings = Record<SettingKey, string>;
 
-export function getSettings(): Settings {
-  const rows = all<{ key: string; value: string }>("SELECT key, value FROM settings");
+export async function getSettings(): Promise<Settings> {
+  const rows = await all<{ key: string; value: string }>("SELECT key, value FROM settings");
   const s: Settings = { ...DEFAULT_SETTINGS };
   for (const r of rows) if (r.key in s) s[r.key as SettingKey] = r.value;
   return s;
 }
 
-export function setSetting(key: string, value: string) {
-  run("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value);
+export async function setSetting(key: string, value: string) {
+  await run("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value);
 }
 
-export function getSecret(key: string): string | undefined {
-  const r = all<{ value: string }>("SELECT value FROM settings WHERE key = ?", key)[0];
+export async function getSecret(key: string): Promise<string | undefined> {
+  const r = (await all<{ value: string }>("SELECT value FROM settings WHERE key = ?", key))[0];
   return r?.value;
 }

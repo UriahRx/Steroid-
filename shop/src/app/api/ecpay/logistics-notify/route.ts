@@ -9,6 +9,6 @@ export async function POST(req: Request) {
   const p: Record<string, string> = {};
   for (const [k, v] of fd) p[k] = String(v);
   if (!verifyMac(p)) return new Response("0|CheckMacValue Error", { status: 400 });
-  applyLogisticsNotify(p);
+  await applyLogisticsNotify(p);
   return new Response("1|OK");
 }

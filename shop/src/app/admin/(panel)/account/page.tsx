@@ -7,13 +7,13 @@ import { back, str } from "@/lib/nav";
 async function change(fd: FormData) {
   "use server";
   const me = await requireUser();
-  const row = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", me.id)!;
+  const row = (await get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", me.id))!;
   if (!verifyPassword(str(fd, "old"), row.password_hash)) back("/admin/account", { err: "目前密碼錯誤" });
   const pw = str(fd, "new");
   if (pw.length < 8) back("/admin/account", { err: "新密碼至少 8 碼" });
   if (pw !== str(fd, "confirm")) back("/admin/account", { err: "兩次輸入的新密碼不一致" });
-  run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(pw), me.id);
-  audit(me, "user.password", me.username);
+  await run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(pw), me.id);
+  await audit(me, "user.password", me.username);
   back("/admin/account", { msg: "密碼已更新" });
 }
 

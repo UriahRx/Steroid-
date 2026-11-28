@@ -1,4 +1,5 @@
 import Flash from "@/components/Flash";
+import ImageInput from "@/components/ImageInput";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth";
 import { ecpayConfig } from "@/lib/ecpay";
@@ -11,7 +12,7 @@ async function save(fd: FormData) {
   const user = await requireUser("admin");
   for (const k of Object.keys(DEFAULT_SETTINGS) as SettingKey[]) {
     if (k === "linepay_qr_path") continue;
-    if (fd.has(k)) setSetting(k, str(fd, k));
+    if (fd.has(k)) await setSetting(k, str(fd, k));
   }
   const sn = str(fd, "sender_name");
   if (sn && !/^([一-鿿]{2,5}|[A-Za-z ]{4,10})$/.test(sn)) back("/admin/settings", { err: "寄件人姓名需為中文 2–5 字或英文 4–10 字" });
@@ -19,18 +20,18 @@ async function save(fd: FormData) {
   if (qr instanceof File && qr.size > 0) {
     let p = "";
     try { p = await saveImage(qr); } catch (e) { back("/admin/settings", { err: (e as Error).message }); }
-    const old = getSettings().linepay_qr_path;
+    const old = (await getSettings()).linepay_qr_path;
     if (old) await deleteImage(old);
-    setSetting("linepay_qr_path", p);
+    await setSetting("linepay_qr_path", p);
   }
-  audit(user, "settings.update", "settings");
+  await audit(user, "settings.update", "settings");
   back("/admin/settings", { msg: "已儲存設定" });
 }
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser("admin");
   const sp = await searchParams;
-  const s = getSettings();
+  const s = await getSettings();
   const ec = ecpayConfig();
   const field = (k: SettingKey, label: string, opts: { type?: string; rows?: number; hint?: string } = {}) => (
     <div>
@@ -56,7 +57,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2 className="font-bold sm:col-span-2">付款（LINE Pay）</h2>
         <div>
           <label className="label">LINE Pay 商家收款碼圖片</label>
-          <input type="file" name="linepay_qr" accept="image/png,image/jpeg,image/webp" className="input" />
+          <ImageInput name="linepay_qr" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {s.linepay_qr_path && <img src={s.linepay_qr_path} alt="QR" className="mt-2 w-40 rounded border" />}
         </div>

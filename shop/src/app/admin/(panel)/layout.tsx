@@ -15,10 +15,10 @@ async function doLogout() {
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  expireOrders();
-  const count = (status: string) => get<{ n: number }>("SELECT COUNT(*) n FROM orders WHERE status = ?", status)!.n;
-  const reported = count("payment_reported");
-  const toShip = count("paid") + count("shipment_created");
+  await expireOrders();
+  const count = async (status: string) => (await get<{ n: number }>("SELECT COUNT(*) n FROM orders WHERE status = ?", status))!.n;
+  const reported = await count("payment_reported");
+  const toShip = (await count("paid")) + (await count("shipment_created"));
   const admin = user.role === "admin";
   const nav: [string, string, number?][] = [
     ["/admin", "總覽"],

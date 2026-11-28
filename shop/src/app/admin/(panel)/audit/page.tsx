@@ -6,7 +6,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   await requireUser("admin");
   const sp = await searchParams;
   const q = sp.q?.trim();
-  const rows = all<{ id: number; username: string; action: string; target: string; detail: string | null; created_at: string }>(
+  const rows = await all<{ id: number; username: string; action: string; target: string; detail: string | null; created_at: string }>(
     `SELECT * FROM audit_logs ${q ? "WHERE username LIKE ? OR action LIKE ? OR target LIKE ?" : ""} ORDER BY id DESC LIMIT 500`,
     ...(q ? [`%${q}%`, `%${q}%`, `%${q}%`] : []));
   return (

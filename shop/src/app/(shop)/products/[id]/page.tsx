@@ -7,7 +7,7 @@ import { getVisible } from "@/lib/products";
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = getVisible(Number(id));
+  const p = await getVisible(Number(id));
   if (!p) notFound();
   const sections: [string, string][] = [
     ["商品介紹", p.description], ["成分", p.ingredients], ["食用方式", p.usage], ["注意事項", p.caution],

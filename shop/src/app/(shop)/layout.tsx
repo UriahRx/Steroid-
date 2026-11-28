@@ -4,8 +4,8 @@ import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export default function ShopLayout({ children }: { children: React.ReactNode }) {
-  const s = getSettings();
+export default async function ShopLayout({ children }: { children: React.ReactNode }) {
+  const s = await getSettings();
   return (
     <>
       {s.announcement && <div className="bg-accent px-4 py-1.5 text-center text-sm text-white">{s.announcement}</div>}

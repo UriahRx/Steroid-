@@ -7,10 +7,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const categoryId = Number(sp.c) || undefined;
   const q = sp.q?.trim() || undefined;
   const sort = sp.sort;
-  const categories = listCategories();
+  const categories = await listCategories();
   const filtered = !!(categoryId || q || sort);
-  const featured = filtered ? [] : listVisible({ featured: true, limit: 8 });
-  const products = listVisible({ categoryId, q, sort });
+  const featured = filtered ? [] : await listVisible({ featured: true, limit: 8 });
+  const products = await listVisible({ categoryId, q, sort });
   const qs = (patch: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
     const merged = { c: sp.c, q: sp.q, sort: sp.sort, ...patch };

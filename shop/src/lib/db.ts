@@ -1,7 +1,7 @@
 import "server-only";
-import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import { createClient, type Client, type InValue, type Transaction } from "@libsql/client";
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
@@ -130,39 +130,74 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 `;
 
-function open(): DatabaseSync {
+
+/**
+ * 資料庫：
+ * - 正式環境（Vercel）：Turso 雲端資料庫，設定 TURSO_DATABASE_URL / TURSO_AUTH_TOKEN
+ * - 本機開發：自動使用 data/shop.db 檔案
+ */
+function makeClient(): Client {
+  const url = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL;
+  if (url) return createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN });
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-  const db = new DatabaseSync(path.join(DATA_DIR, "shop.db"));
-  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-  db.exec(SCHEMA);
-  return db;
+  return createClient({ url: "file:" + path.join(DATA_DIR, "shop.db") });
 }
 
-const g = globalThis as unknown as { __shopDb?: DatabaseSync };
-export const db: DatabaseSync = g.__shopDb ?? (g.__shopDb = open());
+const g = globalThis as unknown as { __shopDb?: Client; __shopReady?: Promise<void> };
+const client: Client = g.__shopDb ?? (g.__shopDb = makeClient());
+function ready() {
+  return (g.__shopReady ??= client.executeMultiple(SCHEMA).catch((e) => { g.__shopReady = undefined; throw e; }));
+}
 
 export const now = () => new Date().toISOString();
 
-/** Run fn inside a write transaction. */
-export function tx<T>(fn: () => T): T {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const r = fn();
-    db.exec("COMMIT");
-    return r;
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
+type P = InValue;
+type Row = Record<string, unknown>;
+export interface Q {
+  all<T = Row>(sql: string, ...params: P[]): Promise<T[]>;
+  get<T = Row>(sql: string, ...params: P[]): Promise<T | undefined>;
+  run(sql: string, ...params: P[]): Promise<{ changes: number; lastInsertRowid: number }>;
 }
 
-type Row = Record<string, unknown>;
-export function all<T = Row>(sql: string, ...params: (string | number | null)[]): T[] {
-  return db.prepare(sql).all(...params) as T[];
+function makeQ(exec: Client | Transaction, wait: boolean): Q {
+  const ex = async (sql: string, args: P[]) => {
+    if (wait) await ready();
+    return exec.execute({ sql, args });
+  };
+  const toObj = (cols: string[], r: Record<number, unknown>) => Object.fromEntries(cols.map((c, i) => [c, r[i]]));
+  return {
+    async all<T>(sql: string, ...params: P[]) {
+      const rs = await ex(sql, params);
+      return rs.rows.map((r) => toObj(rs.columns, r as unknown as Record<number, unknown>)) as T[];
+    },
+    async get<T>(sql: string, ...params: P[]) {
+      const rs = await ex(sql, params);
+      return rs.rows[0] ? (toObj(rs.columns, rs.rows[0] as unknown as Record<number, unknown>) as T) : undefined;
+    },
+    async run(sql: string, ...params: P[]) {
+      const rs = await ex(sql, params);
+      return { changes: rs.rowsAffected, lastInsertRowid: Number(rs.lastInsertRowid ?? 0) };
+    },
+  };
 }
-export function get<T = Row>(sql: string, ...params: (string | number | null)[]): T | undefined {
-  return db.prepare(sql).get(...params) as T | undefined;
-}
-export function run(sql: string, ...params: (string | number | null)[]) {
-  return db.prepare(sql).run(...params);
+
+export const db: Q = makeQ(client, true);
+export const all = db.all;
+export const get = db.get;
+export const run = db.run;
+
+/** 寫入交易：fn 內只能使用傳入的 q */
+export async function tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
+  await ready();
+  const t = await client.transaction("write");
+  try {
+    const r = await fn(makeQ(t, false));
+    await t.commit();
+    return r;
+  } catch (e) {
+    await t.rollback().catch(() => {});
+    throw e;
+  } finally {
+    t.close();
+  }
 }

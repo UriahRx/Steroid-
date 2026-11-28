@@ -7,7 +7,7 @@ export const metadata = { title: "結帳" };
 
 export default async function CheckoutPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const s = getSettings();
+  const s = await getSettings();
   const ua = (await headers()).get("user-agent") || "";
   const mobile = /Mobile|Android|iPhone/i.test(ua);
   const enabled = ecpayEnabled();

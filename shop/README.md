@@ -14,17 +14,23 @@ ADMIN_PASSWORD=你的密碼 npm run dev
 
 需要 Node.js 22 以上（使用內建 SQLite，不需另外安裝資料庫）。
 
-## 上線部署
+## 上線部署（Vercel）
 
-任何能跑 Docker 且有**持久化磁碟**的平台都可以（例：Zeabur、Railway、Render、Fly.io、自己的 VPS）。
+資料存在 **Turso**（雲端 SQLite），圖片存在 **Vercel Blob**，兩者都可在 Vercel 後台一鍵建立。
 
-1. 用本資料夾的 `Dockerfile` 部署
-2. 掛載持久化磁碟到 `/data`（訂單、商品、圖片都在這裡，**沒掛會在重啟後全部消失**）
-3. 依 `.env.example` 設定環境變數，至少要 `ADMIN_PASSWORD`、`PUBLIC_BASE_URL`
-4. 綁定網域並啟用 HTTPS
-5. 備份：定期複製 `/data` 資料夾（`shop.db` 與 `uploads/`）
+1. vercel.com 以 GitHub 登入 → Add New → Project → 匯入此 repo
+2. **Root Directory** 設為 `shop`
+3. Settings → Git → **Production Branch** 設為程式所在分支（或先合併到 main）
+4. Storage → 建立 **Turso** 資料庫並連結此專案（會自動帶入 `TURSO_DATABASE_URL`、`TURSO_AUTH_TOKEN`）
+5. Storage → 建立 **Blob** 並連結此專案（自動帶入 `BLOB_READ_WRITE_TOKEN`）
+6. Settings → Environment Variables 加入 `ADMIN_PASSWORD`、`PUBLIC_BASE_URL`（= 你的 vercel.app 網址）
+7. Deployments → Redeploy
 
-> 不適合 Vercel 這類無持久磁碟的平台（SQLite 與上傳圖片需要寫入磁碟）。
+注意：Vercel 單次上傳上限約 4.5MB，商品圖片請先縮小。
+
+### 自架（Docker）
+
+也可用 `Dockerfile` 部署到有持久化磁碟的平台，掛載 `/data`，不設定 Turso／Blob 時自動改用本機檔案。
 
 ## 第一次上線設定清單
 

@@ -9,7 +9,7 @@ export async function placeOrder(_prev: { error?: string } | null, fd: FormData)
   try { items = JSON.parse(String(fd.get("items") || "[]")); } catch { /* empty */ }
   let dest: string;
   try {
-    const o = createOrder({
+    const o = await createOrder({
       items,
       name: String(fd.get("name") || ""),
       phone: String(fd.get("phone") || ""),

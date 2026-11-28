@@ -16,10 +16,10 @@ export default async function EditProduct({ params, searchParams }: {
   await requireUser("admin");
   const { id } = await params;
   const sp = await searchParams;
-  const p = get<Product>("SELECT * FROM products WHERE id = ?", Number(id));
+  const p = await get<Product>("SELECT * FROM products WHERE id = ?", Number(id));
   if (!p) notFound();
-  const images = all<ProductImage>("SELECT * FROM product_images WHERE product_id = ? ORDER BY sort, id", p.id);
-  const moves = all<{ id: number; change: number; reason: string; ref: string | null; created_at: string; username: string | null }>(
+  const images = await all<ProductImage>("SELECT * FROM product_images WHERE product_id = ? ORDER BY sort, id", p.id);
+  const moves = await all<{ id: number; change: number; reason: string; ref: string | null; created_at: string; username: string | null }>(
     "SELECT m.*, u.username FROM inventory_movements m LEFT JOIN users u ON u.id = m.user_id WHERE product_id = ? ORDER BY m.id DESC LIMIT 30", p.id);
   return (
     <div className="max-w-3xl space-y-4">
@@ -28,7 +28,7 @@ export default async function EditProduct({ params, searchParams }: {
         <Link href={`/products/${p.id}`} target="_blank" className="text-sm text-brand">前台預覽 ↗</Link>
       </div>
       <Flash msg={sp.msg} err={sp.err} />
-      <ProductForm p={p} images={images} categories={listCategories()} />
+      <ProductForm p={p} images={images} categories={await listCategories()} />
 
       <section className="card space-y-3">
         <h2 className="font-bold">庫存：目前 <span className="text-brand">{p.stock}</span></h2>

@@ -21,11 +21,11 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
   if (sp.status) { where.push("p.status = ?"); params.push(sp.status); }
   if (sp.c) { where.push("p.category_id = ?"); params.push(Number(sp.c)); }
   if (sp.low) where.push("p.stock <= p.low_stock_threshold");
-  const rows = all<{ id: number; name: string; sku: string | null; price: number; stock: number; low_stock_threshold: number; status: string; category_name: string | null; image: string | null; publish_at: string | null; unpublish_at: string | null }>(
+  const rows = await all<{ id: number; name: string; sku: string | null; price: number; stock: number; low_stock_threshold: number; status: string; category_name: string | null; image: string | null; publish_at: string | null; unpublish_at: string | null }>(
     `SELECT p.*, c.name category_name, (SELECT path FROM product_images i WHERE i.product_id = p.id ORDER BY sort, id LIMIT 1) image
      FROM products p LEFT JOIN categories c ON c.id = p.category_id
      ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY p.updated_at DESC`, ...params);
-  const cats = listCategories();
+  const cats = await listCategories();
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">

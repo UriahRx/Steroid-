@@ -13,7 +13,7 @@ const CARD_SELECT = `SELECT p.*, c.name AS category_name,
   (SELECT path FROM product_images i WHERE i.product_id = p.id ORDER BY i.sort, i.id LIMIT 1) AS image
   FROM products p LEFT JOIN categories c ON c.id = p.category_id`;
 
-export function listVisible(opts: { categoryId?: number; q?: string; sort?: string; featured?: boolean; limit?: number } = {}): ProductCard[] {
+export async function listVisible(opts: { categoryId?: number; q?: string; sort?: string; featured?: boolean; limit?: number } = {}): Promise<ProductCard[]> {
   const t = new Date().toISOString();
   const where = [VISIBLE];
   const params: (string | number)[] = [t, t];
@@ -34,20 +34,20 @@ export function listVisible(opts: { categoryId?: number; q?: string; sort?: stri
   return all<ProductCard>(`${CARD_SELECT} WHERE ${where.join(" AND ")} ORDER BY ${order}${limit}`, ...params);
 }
 
-export function getVisible(id: number): (ProductCard & { images: ProductImage[] }) | undefined {
+export async function getVisible(id: number): Promise<(ProductCard & { images: ProductImage[] }) | undefined> {
   const t = new Date().toISOString();
-  const p = get<ProductCard>(`${CARD_SELECT} WHERE p.id = ? AND ${VISIBLE}`, id, t, t);
+  const p = await get<ProductCard>(`${CARD_SELECT} WHERE p.id = ? AND ${VISIBLE}`, id, t, t);
   if (!p) return undefined;
-  return { ...p, images: all<ProductImage>("SELECT * FROM product_images WHERE product_id = ? ORDER BY sort, id", id) };
+  return { ...p, images: await all<ProductImage>("SELECT * FROM product_images WHERE product_id = ? ORDER BY sort, id", id) };
 }
 
-export function getVisibleByIds(ids: number[]): ProductCard[] {
+export async function getVisibleByIds(ids: number[]): Promise<ProductCard[]> {
   const clean = ids.filter((n) => Number.isInteger(n) && n > 0);
   if (!clean.length) return [];
   const t = new Date().toISOString();
   return all<ProductCard>(`${CARD_SELECT} WHERE p.id IN (${clean.map(() => "?").join(",")}) AND ${VISIBLE}`, ...clean, t, t);
 }
 
-export function listCategories(): Category[] {
+export async function listCategories(): Promise<Category[]> {
   return all<Category>("SELECT * FROM categories ORDER BY sort, id");
 }

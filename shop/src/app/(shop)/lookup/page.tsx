@@ -8,7 +8,7 @@ async function lookup(fd: FormData) {
   "use server";
   const no = String(fd.get("no") || "").trim().toUpperCase();
   const phone = String(fd.get("phone") || "").replace(/[\s-]/g, "");
-  const o = get<{ order_no: string; access_token: string }>(
+  const o = await get<{ order_no: string; access_token: string }>(
     "SELECT order_no, access_token FROM orders WHERE order_no = ? AND customer_phone = ?", no, phone);
   if (!o) redirect("/lookup?err=" + encodeURIComponent("查無訂單，請確認訂單編號與手機號碼"));
   redirect(`/orders/${o.order_no}?t=${o.access_token}`);

@@ -12,7 +12,7 @@ export default async function Shipping({ searchParams }: { searchParams: Promise
   await requireUser();
   const sp = await searchParams;
   const tab = sp.tab === "created" ? "created" : "paid";
-  const rows = all<Order & { items: string; tracking_code: string | null; provider: string | null }>(
+  const rows = await all<Order & { items: string; tracking_code: string | null; provider: string | null }>(
     `SELECT o.*, s.tracking_code, s.provider,
        (SELECT GROUP_CONCAT(name || ' ×' || qty, '、') FROM order_items WHERE order_id = o.id) items
      FROM orders o LEFT JOIN shipments s ON s.order_id = o.id

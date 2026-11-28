@@ -17,11 +17,11 @@ export default async function OrderDetail({ params, searchParams }: {
   const admin = user.role === "admin";
   const { id } = await params;
   const sp = await searchParams;
-  const o = getOrder(Number(id));
+  const o = await getOrder(Number(id));
   if (!o) notFound();
-  const items = getItems(o.id);
-  const ship = getShipment(o.id);
-  const logs = all<{ id: number; username: string; action: string; detail: string | null; created_at: string }>(
+  const items = await getItems(o.id);
+  const ship = await getShipment(o.id);
+  const logs = await all<{ id: number; username: string; action: string; detail: string | null; created_at: string }>(
     "SELECT * FROM audit_logs WHERE target = ? ORDER BY id DESC", o.order_no);
   const hidden = <input type="hidden" name="id" value={o.id} />;
 

@@ -10,9 +10,9 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
   const ids = (Array.isArray(sp.ids) ? sp.ids : sp.ids ? [sp.ids] : []).map(Number).filter(Boolean);
   if (!ids.length) return <p>請先勾選訂單</p>;
   const ph = ids.map(() => "?").join(",");
-  const orders = all<Order & { tracking_code: string | null }>(
+  const orders = await all<Order & { tracking_code: string | null }>(
     `SELECT o.*, s.tracking_code FROM orders o LEFT JOIN shipments s ON s.order_id = o.id WHERE o.id IN (${ph}) ORDER BY o.id`, ...ids);
-  const items = all<OrderItem>(`SELECT * FROM order_items WHERE order_id IN (${ph})`, ...ids);
+  const items = await all<OrderItem>(`SELECT * FROM order_items WHERE order_id IN (${ph})`, ...ids);
   const agg = new Map<string, { name: string; sku: string | null; qty: number }>();
   for (const it of items) {
     const k = `${it.product_id}`;

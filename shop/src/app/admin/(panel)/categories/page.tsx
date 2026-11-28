@@ -12,9 +12,9 @@ async function save(fd: FormData) {
   const name = str(fd, "name");
   if (!name) back("/admin/categories", { err: "請輸入分類名稱" });
   const sort = int(fd, "sort") ?? 0;
-  if (id) run("UPDATE categories SET name = ?, sort = ? WHERE id = ?", name, sort, id);
-  else run("INSERT INTO categories(name, sort, created_at) VALUES(?,?,?)", name, sort, now());
-  audit(user, id ? "category.update" : "category.create", name);
+  if (id) await run("UPDATE categories SET name = ?, sort = ? WHERE id = ?", name, sort, id);
+  else await run("INSERT INTO categories(name, sort, created_at) VALUES(?,?,?)", name, sort, now());
+  await audit(user, id ? "category.update" : "category.create", name);
   back("/admin/categories", { msg: "已儲存" });
 }
 
@@ -22,16 +22,16 @@ async function remove(fd: FormData) {
   "use server";
   const user = await requireUser("admin");
   const id = int(fd, "id")!;
-  run("UPDATE products SET category_id = NULL WHERE category_id = ?", id);
-  run("DELETE FROM categories WHERE id = ?", id);
-  audit(user, "category.delete", String(id));
+  await run("UPDATE products SET category_id = NULL WHERE category_id = ?", id);
+  await run("DELETE FROM categories WHERE id = ?", id);
+  await audit(user, "category.delete", String(id));
   back("/admin/categories", { msg: "已刪除，原分類商品改為未分類" });
 }
 
 export default async function Categories({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser("admin");
   const sp = await searchParams;
-  const rows = all<{ id: number; name: string; sort: number; n: number }>(
+  const rows = await all<{ id: number; name: string; sort: number; n: number }>(
     "SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) n FROM categories c ORDER BY sort, id");
   return (
     <div className="max-w-2xl space-y-4">

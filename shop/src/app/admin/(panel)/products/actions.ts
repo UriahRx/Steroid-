@@ -47,22 +47,22 @@ export async function saveProduct(fd: FormData) {
 
   const t = now();
   const cols = Object.keys(f) as (keyof typeof f)[];
-  const pid = tx(() => {
+  const pid = await tx(async (q) => {
     let pid = id;
     if (pid) {
-      run(`UPDATE products SET ${cols.map((c) => `${c} = ?`).join(", ")}, updated_at = ? WHERE id = ?`, ...cols.map((c) => f[c]), t, pid);
+      await q.run(`UPDATE products SET ${cols.map((c) => `${c} = ?`).join(", ")}, updated_at = ? WHERE id = ?`, ...cols.map((c) => f[c]), t, pid);
     } else {
       const initial = Math.max(int(fd, "stock") ?? 0, 0);
-      const r = run(`INSERT INTO products(${cols.join(", ")}, stock, created_at, updated_at) VALUES(${cols.map(() => "?").join(", ")}, ?, ?, ?)`,
+      const r = await q.run(`INSERT INTO products(${cols.join(", ")}, stock, created_at, updated_at) VALUES(${cols.map(() => "?").join(", ")}, ?, ?, ?)`,
         ...cols.map((c) => f[c]), initial, t, t);
       pid = Number(r.lastInsertRowid);
-      if (initial) run("INSERT INTO inventory_movements(product_id, change, reason, user_id, created_at) VALUES(?,?,?,?,?)", pid, initial, "初始庫存", user.id, t);
+      if (initial) await q.run("INSERT INTO inventory_movements(product_id, change, reason, user_id, created_at) VALUES(?,?,?,?,?)", pid, initial, "初始庫存", user.id, t);
     }
-    const maxSort = get<{ m: number }>("SELECT COALESCE(MAX(sort), -1) m FROM product_images WHERE product_id = ?", pid)!.m;
-    paths.forEach((p, i) => run("INSERT INTO product_images(product_id, path, sort) VALUES(?,?,?)", pid!, p, maxSort + 1 + i));
+    const maxSort = (await q.get<{ m: number }>("SELECT COALESCE(MAX(sort), -1) m FROM product_images WHERE product_id = ?", pid))!.m;
+    for (const [i, p] of paths.entries()) await q.run("INSERT INTO product_images(product_id, path, sort) VALUES(?,?,?)", pid!, p, maxSort + 1 + i);
     return pid!;
   });
-  audit(user, id ? "product.update" : "product.create", `product:${pid}`, { name, price, status });
+  await audit(user, id ? "product.update" : "product.create", `product:${pid}`, { name, price, status });
   revalidatePath("/");
   const words = findClaimWords(f.name, f.short_desc, f.description, f.usage);
   back(`/admin/products/${pid}`, words.length
@@ -76,35 +76,35 @@ export async function adjustStock(fd: FormData) {
   const change = int(fd, "change");
   const reason = str(fd, "reason") || "手動調整";
   if (!change) back(`/admin/products/${id}`, { err: "請輸入調整數量（正數為入庫、負數為出庫）" });
-  const p = get<Product>("SELECT * FROM products WHERE id = ?", id);
+  const p = await get<Product>("SELECT * FROM products WHERE id = ?", id);
   if (!p) back("/admin/products", { err: "查無商品" });
   if (p.stock + change < 0) back(`/admin/products/${id}`, { err: `庫存不可小於 0（目前 ${p.stock}）` });
-  tx(() => {
-    run("UPDATE products SET stock = stock + ?, updated_at = ? WHERE id = ?", change, now(), id);
-    run("INSERT INTO inventory_movements(product_id, change, reason, user_id, created_at) VALUES(?,?,?,?,?)", id, change, reason, user.id, now());
+  await tx(async (q) => {
+    await q.run("UPDATE products SET stock = stock + ?, updated_at = ? WHERE id = ?", change, now(), id);
+    await q.run("INSERT INTO inventory_movements(product_id, change, reason, user_id, created_at) VALUES(?,?,?,?,?)", id, change, reason, user.id, now());
   });
-  audit(user, "product.stock", `product:${id}`, { change, reason });
+  await audit(user, "product.stock", `product:${id}`, { change, reason });
   back(`/admin/products/${id}`, { msg: `庫存已調整 ${change > 0 ? "+" : ""}${change}` });
 }
 
 export async function removeImage(fd: FormData) {
   const user = await requireUser("admin");
   const imgId = int(fd, "image_id")!;
-  const img = get<{ product_id: number; path: string }>("SELECT product_id, path FROM product_images WHERE id = ?", imgId);
+  const img = await get<{ product_id: number; path: string }>("SELECT product_id, path FROM product_images WHERE id = ?", imgId);
   if (!img) back("/admin/products");
-  run("DELETE FROM product_images WHERE id = ?", imgId);
+  await run("DELETE FROM product_images WHERE id = ?", imgId);
   await deleteImage(img.path);
-  audit(user, "product.image_delete", `product:${img.product_id}`);
+  await audit(user, "product.image_delete", `product:${img.product_id}`);
   back(`/admin/products/${img.product_id}`, { msg: "已刪除圖片" });
 }
 
 export async function setMainImage(fd: FormData) {
   await requireUser("admin");
   const imgId = int(fd, "image_id")!;
-  const img = get<{ product_id: number }>("SELECT product_id FROM product_images WHERE id = ?", imgId);
+  const img = await get<{ product_id: number }>("SELECT product_id FROM product_images WHERE id = ?", imgId);
   if (!img) back("/admin/products");
-  run("UPDATE product_images SET sort = sort + 1 WHERE product_id = ?", img.product_id);
-  run("UPDATE product_images SET sort = 0 WHERE id = ?", imgId);
+  await run("UPDATE product_images SET sort = sort + 1 WHERE product_id = ?", img.product_id);
+  await run("UPDATE product_images SET sort = 0 WHERE id = ?", imgId);
   back(`/admin/products/${img.product_id}`, { msg: "已設為主圖" });
 }
 
@@ -114,8 +114,8 @@ export async function batchStatus(fd: FormData) {
   const status = str(fd, "batch");
   if (!ids.length) back("/admin/products", { err: "請先勾選商品" });
   if (!["active", "inactive", "draft"].includes(status)) back("/admin/products");
-  run(`UPDATE products SET status = ?, updated_at = ? WHERE id IN (${ids.map(() => "?").join(",")})`, status, now(), ...ids);
-  audit(user, "product.batch_status", ids.join(","), status);
+  await run(`UPDATE products SET status = ?, updated_at = ? WHERE id IN (${ids.map(() => "?").join(",")})`, status, now(), ...ids);
+  await audit(user, "product.batch_status", ids.join(","), status);
   revalidatePath("/");
   back("/admin/products", { msg: `已更新 ${ids.length} 項商品狀態` });
 }
@@ -123,10 +123,14 @@ export async function batchStatus(fd: FormData) {
 export async function deleteProduct(fd: FormData) {
   const user = await requireUser("admin");
   const id = int(fd, "id")!;
-  const imgs = all<{ path: string }>("SELECT path FROM product_images WHERE product_id = ?", id);
-  run("DELETE FROM products WHERE id = ?", id);
+  const imgs = await all<{ path: string }>("SELECT path FROM product_images WHERE product_id = ?", id);
+  await tx(async (q) => {
+    await q.run("DELETE FROM product_images WHERE product_id = ?", id);
+    await q.run("DELETE FROM inventory_movements WHERE product_id = ?", id);
+    await q.run("DELETE FROM products WHERE id = ?", id);
+  });
   for (const i of imgs) await deleteImage(i.path);
-  audit(user, "product.delete", `product:${id}`);
+  await audit(user, "product.delete", `product:${id}`);
   redirect("/admin/products?msg=" + encodeURIComponent("已刪除商品"));
 }
 
@@ -140,9 +144,9 @@ export async function importCsv(fd: FormData) {
   const idx = (k: string) => header.indexOf(k);
   if (idx("sku") < 0 || idx("name") < 0 || idx("price") < 0) back("/admin/products", { err: "CSV 必須包含 sku, name, price 欄位" });
   let created = 0, updated = 0;
-  const cats = new Map(all<{ id: number; name: string }>("SELECT id, name FROM categories").map((c) => [c.name, c.id]));
+  const cats = new Map((await all<{ id: number; name: string }>("SELECT id, name FROM categories")).map((c) => [c.name, c.id]));
   const t = now();
-  tx(() => {
+  await tx(async (q) => {
     for (const r of rows) {
       const v = (k: string) => (idx(k) >= 0 ? (r[idx(k)] ?? "").trim() : "");
       const sku = v("sku"), name = v("name"), price = Math.round(Number(v("price")));
@@ -151,27 +155,27 @@ export async function importCsv(fd: FormData) {
       let catId: number | null = null;
       if (catName) {
         catId = cats.get(catName) ?? null;
-        if (!catId) { catId = Number(run("INSERT INTO categories(name, created_at) VALUES(?,?)", catName, t).lastInsertRowid); cats.set(catName, catId); }
+        if (!catId) { catId = Number((await q.run("INSERT INTO categories(name, created_at) VALUES(?,?)", catName, t)).lastInsertRowid); cats.set(catName, catId); }
       }
-      const existing = get<Product>("SELECT * FROM products WHERE sku = ?", sku);
+      const existing = await q.get<Product>("SELECT * FROM products WHERE sku = ?", sku);
       const stock = v("stock") === "" ? null : Math.round(Number(v("stock")));
       if (existing) {
-        run("UPDATE products SET name=?, price=?, category_id=COALESCE(?, category_id), barcode=COALESCE(NULLIF(?,''), barcode), short_desc=COALESCE(NULLIF(?,''), short_desc), updated_at=? WHERE id=?",
+        await q.run("UPDATE products SET name=?, price=?, category_id=COALESCE(?, category_id), barcode=COALESCE(NULLIF(?,''), barcode), short_desc=COALESCE(NULLIF(?,''), short_desc), updated_at=? WHERE id=?",
           name, price, catId, v("barcode"), v("short_desc"), t, existing.id);
         if (stock !== null && Number.isFinite(stock) && stock !== existing.stock) {
-          run("UPDATE products SET stock = ? WHERE id = ?", stock, existing.id);
-          run("INSERT INTO inventory_movements(product_id, change, reason, user_id, created_at) VALUES(?,?,?,?,?)", existing.id, stock - existing.stock, "CSV 匯入盤點", user.id, t);
+          await q.run("UPDATE products SET stock = ? WHERE id = ?", stock, existing.id);
+          await q.run("INSERT INTO inventory_movements(product_id, change, reason, user_id, created_at) VALUES(?,?,?,?,?)", existing.id, stock - existing.stock, "CSV 匯入盤點", user.id, t);
         }
         updated++;
       } else {
-        const r2 = run("INSERT INTO products(name, price, sku, barcode, category_id, short_desc, stock, status, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        const r2 = await q.run("INSERT INTO products(name, price, sku, barcode, category_id, short_desc, stock, status, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
           name, price, sku, v("barcode") || null, catId, v("short_desc"), stock && stock > 0 ? stock : 0, "draft", t, t);
-        if (stock && stock > 0) run("INSERT INTO inventory_movements(product_id, change, reason, user_id, created_at) VALUES(?,?,?,?,?)", Number(r2.lastInsertRowid), stock, "CSV 匯入", user.id, t);
+        if (stock && stock > 0) await q.run("INSERT INTO inventory_movements(product_id, change, reason, user_id, created_at) VALUES(?,?,?,?,?)", r2.lastInsertRowid, stock, "CSV 匯入", user.id, t);
         created++;
       }
     }
   });
-  audit(user, "product.import", file.name, { created, updated });
+  await audit(user, "product.import", file.name, { created, updated });
   back("/admin/products", { msg: `匯入完成：新增 ${created} 項（草稿）、更新 ${updated} 項` });
 }
 

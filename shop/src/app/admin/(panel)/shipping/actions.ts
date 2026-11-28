@@ -23,9 +23,9 @@ export async function batchShippedAction(fd: FormData) {
   if (!ids.length) back("/admin/shipping?tab=created", { err: "請先勾選訂單" });
   const fails: string[] = [];
   for (const id of ids) {
-    const o = getOrder(id);
+    const o = await getOrder(id);
     if (!o) continue;
-    try { markShipped(o, user); } catch (e) { fails.push(e instanceof OrderError ? e.message : String(e)); }
+    try { await markShipped(o, user); } catch (e) { fails.push(e instanceof OrderError ? e.message : String(e)); }
   }
   revalidatePath("/admin", "layout");
   back("/admin/shipping?tab=created", fails.length ? { err: fails.join("\n") } : { msg: `已標記 ${ids.length} 筆出貨，並通知顧客` });

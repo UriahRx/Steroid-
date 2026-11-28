@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
 
   if (kind === "products") {
     if (user.role !== "admin") return new Response("Forbidden", { status: 403 });
-    const rows = all<Record<string, unknown>>(
+    const rows = await all<Record<string, unknown>>(
       "SELECT p.sku, p.name, p.price, p.stock, c.name category, p.barcode, p.short_desc, p.status FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.id");
     const body = csv([["sku", "name", "price", "stock", "category", "barcode", "short_desc", "status"], ...rows.map((r) => Object.values(r))]);
     return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="products-${stamp}.csv"` } });
@@ -35,7 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
     if (sp.get("q")) { const q = `%${sp.get("q")}%`; where.push("(order_no LIKE ? OR customer_phone LIKE ? OR customer_name LIKE ?)"); p.push(q, q, q); }
     if (sp.get("from")) { where.push("created_at >= ?"); p.push(new Date(`${sp.get("from")}T00:00:00+08:00`).toISOString()); }
     if (sp.get("to")) { where.push("created_at < ?"); p.push(new Date(new Date(`${sp.get("to")}T00:00:00+08:00`).getTime() + 86400_000).toISOString()); }
-    const orders = all<Order & { items: string; tracking_code: string | null }>(
+    const orders = await all<Order & { items: string; tracking_code: string | null }>(
       `SELECT o.*, s.tracking_code, (SELECT GROUP_CONCAT(name || ' x' || qty, '; ') FROM order_items WHERE order_id = o.id) items
        FROM orders o LEFT JOIN shipments s ON s.order_id = o.id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY o.id`, ...p);
     const body = csv([

@@ -10,7 +10,7 @@ export default async function NewProduct({ searchParams }: { searchParams: Promi
     <div className="max-w-3xl space-y-4">
       <h1 className="text-xl font-bold">新增商品</h1>
       <Flash err={sp.err} />
-      <ProductForm images={[]} categories={listCategories()} />
+      <ProductForm images={[]} categories={await listCategories()} />
     </div>
   );
 }

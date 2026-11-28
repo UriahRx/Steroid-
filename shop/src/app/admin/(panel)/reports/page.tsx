@@ -8,9 +8,9 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   const days = Math.min(Math.max(Number(sp.days) || 30, 1), 365);
   const since = new Date(Date.now() - days * 86400_000).toISOString();
   const PAID = "o.paid_at IS NOT NULL AND o.status NOT IN ('cancelled')";
-  const daily = all<{ d: string; n: number; total: number }>(
+  const daily = await all<{ d: string; n: number; total: number }>(
     `SELECT date(o.paid_at, '+8 hours') d, COUNT(*) n, SUM(o.total) total FROM orders o WHERE ${PAID} AND o.paid_at >= ? GROUP BY d ORDER BY d DESC`, since);
-  const top = all<{ name: string; qty: number; amount: number }>(
+  const top = await all<{ name: string; qty: number; amount: number }>(
     `SELECT oi.name, SUM(oi.qty) qty, SUM(oi.qty * oi.price) amount FROM order_items oi JOIN orders o ON o.id = oi.order_id
      WHERE ${PAID} AND o.paid_at >= ? GROUP BY oi.product_id ORDER BY qty DESC LIMIT 20`, since);
   const total = daily.reduce((s, d) => s + d.total, 0);

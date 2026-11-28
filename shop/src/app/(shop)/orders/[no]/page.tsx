@@ -16,13 +16,13 @@ export default async function OrderPage({ params, searchParams }: {
 }) {
   const { no } = await params;
   const sp = await searchParams;
-  expireOrders();
-  const o = getOrderForCustomer(no, sp.t || "");
+  await expireOrders();
+  const o = await getOrderForCustomer(no, sp.t || "");
   if (!o)
     return <div className="card mx-auto max-w-md text-center">查無訂單，請至 <Link className="text-brand underline" href="/lookup">訂單查詢</Link></div>;
-  const items = getItems(o.id);
-  const ship = getShipment(o.id);
-  const s = getSettings();
+  const items = await getItems(o.id);
+  const ship = await getShipment(o.id);
+  const s = await getSettings();
   const stepStatus = o.status === "shipment_created" ? "paid" : o.status;
   const stepIdx = STEPS.indexOf(stepStatus);
 

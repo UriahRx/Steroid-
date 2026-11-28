@@ -16,7 +16,7 @@ export default async function OrdersAdmin({ searchParams }: { searchParams: Prom
   if (sp.q) { where.push("(order_no LIKE ? OR customer_phone LIKE ? OR customer_name LIKE ?)"); params.push(`%${sp.q}%`, `%${sp.q}%`, `%${sp.q}%`); }
   if (sp.from) { where.push("created_at >= ?"); params.push(new Date(`${sp.from}T00:00:00+08:00`).toISOString()); }
   if (sp.to) { where.push("created_at < ?"); params.push(new Date(new Date(`${sp.to}T00:00:00+08:00`).getTime() + 86400_000).toISOString()); }
-  const rows = all<Order>(`SELECT * FROM orders ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY id DESC LIMIT 300`, ...params);
+  const rows = await all<Order>(`SELECT * FROM orders ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY id DESC LIMIT 300`, ...params);
   const exportQs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && ["status", "q", "from", "to"].includes(k)) as [string, string][]).toString();
   return (
     <div className="space-y-4">

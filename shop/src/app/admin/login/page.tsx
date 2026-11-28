@@ -13,12 +13,12 @@ async function doLogin(fd: FormData) {
     await new Promise((r) => setTimeout(r, 800));
     redirect("/admin/login?err=" + encodeURIComponent("帳號或密碼錯誤"));
   }
-  audit(u, "auth.login", u.username);
+  await audit(u, "auth.login", u.username);
   redirect("/admin");
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  ensureAdminUser();
+  await ensureAdminUser();
   if (await currentUser()) redirect("/admin");
   const sp = await searchParams;
   return (

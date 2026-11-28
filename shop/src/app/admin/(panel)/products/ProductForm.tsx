@@ -1,3 +1,4 @@
+import ImageInput from "@/components/ImageInput";
 import type { Category, Product, ProductImage } from "@/lib/types";
 import { removeImage, saveProduct, setMainImage } from "./actions";
 
@@ -40,8 +41,8 @@ export default function ProductForm({ p, images, categories }: { p?: Product; im
 
         <section className="card space-y-3">
           <h2 className="font-bold">圖片</h2>
-          <input type="file" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="input" />
-          <p className="text-xs text-gray-500">可一次選多張，每張 5MB 內；儲存後新增。第一張為主圖。</p>
+          <ImageInput name="images" multiple />
+          <p className="text-xs text-gray-500">可一次選多張，單次上傳合計 4MB 內（手機照片建議先縮小）；儲存後新增。第一張為主圖。</p>
         </section>
 
         <section className="card grid gap-3 sm:grid-cols-2">

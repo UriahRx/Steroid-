@@ -10,14 +10,14 @@ import { confirmPaymentAction, rejectPaymentAction } from "../orders/actions";
 export default async function Payments({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser("admin");
   const sp = await searchParams;
-  const reported = all<Order>("SELECT * FROM orders WHERE status = 'payment_reported' ORDER BY payment_reported_at");
-  const pending = all<Order>("SELECT * FROM orders WHERE status = 'pending_payment' ORDER BY created_at DESC");
+  const reported = await all<Order>("SELECT * FROM orders WHERE status = 'payment_reported' ORDER BY payment_reported_at");
+  const pending = await all<Order>("SELECT * FROM orders WHERE status = 'pending_payment' ORDER BY created_at DESC");
   const amountCount = new Map<number, number>();
   for (const o of [...reported, ...pending]) amountCount.set(o.total, (amountCount.get(o.total) ?? 0) + 1);
   const day = sp.day || new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
   const start = new Date(`${day}T00:00:00+08:00`).toISOString();
   const end = new Date(new Date(`${day}T00:00:00+08:00`).getTime() + 86400_000).toISOString();
-  const confirmed = all<Order & { by: string }>(
+  const confirmed = await all<Order & { by: string }>(
     "SELECT o.*, u.username by FROM orders o LEFT JOIN users u ON u.id = o.paid_by WHERE paid_at >= ? AND paid_at < ? ORDER BY paid_at", start, end);
   const sum = confirmed.reduce((s, o) => s + o.total, 0);
 

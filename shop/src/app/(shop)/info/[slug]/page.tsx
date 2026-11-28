@@ -11,7 +11,7 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const page = PAGES[slug as keyof typeof PAGES];
   if (!page) notFound();
-  const s = getSettings();
+  const s = await getSettings();
   return (
     <div className="card mx-auto max-w-3xl">
       <h1 className="mb-4 text-xl font-bold text-brand-dark">{page[0]}</h1>

@@ -9,17 +9,17 @@ import { getSettings } from "@/lib/settings";
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const n = (sql: string, ...p: string[]) => get<{ n: number }>(sql, ...p)!.n;
+  const n = async (sql: string, ...p: string[]) => (await get<{ n: number }>(sql, ...p))!.n;
   const todayStart = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" }) + "T00:00:00+08:00").toISOString();
   const stats = [
-    { label: "待付款", value: n("SELECT COUNT(*) n FROM orders WHERE status='pending_payment'"), href: "/admin/orders?status=pending_payment" },
-    { label: "付款待確認", value: n("SELECT COUNT(*) n FROM orders WHERE status='payment_reported'"), href: "/admin/payments", hot: true },
-    { label: "待出貨", value: n("SELECT COUNT(*) n FROM orders WHERE status IN ('paid','shipment_created')"), href: "/admin/shipping", hot: true },
-    { label: "今日已付款營收", value: money(n("SELECT COALESCE(SUM(total),0) n FROM orders WHERE paid_at >= ?", todayStart)), href: "/admin/reports" },
+    { label: "待付款", value: await n("SELECT COUNT(*) n FROM orders WHERE status='pending_payment'"), href: "/admin/orders?status=pending_payment" },
+    { label: "付款待確認", value: await n("SELECT COUNT(*) n FROM orders WHERE status='payment_reported'"), href: "/admin/payments", hot: true },
+    { label: "待出貨", value: await n("SELECT COUNT(*) n FROM orders WHERE status IN ('paid','shipment_created')"), href: "/admin/shipping", hot: true },
+    { label: "今日已付款營收", value: money(await n("SELECT COALESCE(SUM(total),0) n FROM orders WHERE paid_at >= ?", todayStart)), href: "/admin/reports" },
   ];
-  const low = all<{ id: number; name: string; stock: number; low_stock_threshold: number }>(
+  const low = await all<{ id: number; name: string; stock: number; low_stock_threshold: number }>(
     "SELECT id, name, stock, low_stock_threshold FROM products WHERE status='active' AND stock <= low_stock_threshold ORDER BY stock LIMIT 20");
-  const s = getSettings();
+  const s = await getSettings();
   const warnings: string[] = [];
   if (user.role === "admin") {
     if (!s.linepay_qr_path) warnings.push("尚未上傳 LINE Pay 付款碼（商店設定）");

@@ -11,7 +11,7 @@ export default async function Labels({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const ids = (Array.isArray(sp.ids) ? sp.ids : sp.ids ? [sp.ids] : []).map(Number).filter(Boolean);
   if (!ids.length) return <p>請先勾選訂單</p>;
-  const rows = all<{ store_type: StoreType; logistics_id: string; payment_no: string; validation_no: string }>(
+  const rows = await all<{ store_type: StoreType; logistics_id: string; payment_no: string; validation_no: string }>(
     `SELECT o.store_type, s.logistics_id, s.payment_no, s.validation_no FROM orders o JOIN shipments s ON s.order_id = o.id
      WHERE s.provider = 'ecpay' AND o.id IN (${ids.map(() => "?").join(",")})`, ...ids);
   const groups = (["UNIMARTC2C", "FAMIC2C"] as StoreType[])
